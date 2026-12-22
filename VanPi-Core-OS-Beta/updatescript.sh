@@ -6,7 +6,7 @@
 set -Eeuo pipefail
 umask 022
 
-Version='b2.1.3'
+Version='v2.1.3'
 NSPanelVersion='0.0.1'
 TouchdisplayVersion='2.1.1'
 Server='https://raw.githubusercontent.com/Pekaway/VAN_PI/main/VanPi-Core-OS-Beta/'
