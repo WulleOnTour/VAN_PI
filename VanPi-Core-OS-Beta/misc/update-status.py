@@ -25,7 +25,7 @@ color:#07100f;text-decoration:none;padding:14px 22px;border-radius:6px;margin:28
 <p id="status" role="status">Status wird geladen …</p><progress id="progress" value="0" max="14"></progress>
 <ol id="steps"></ol><p id="connection" class="muted"></p>
 <h2>Protokoll</h2><a href="/log" download="vanpi-update.log">Logdatei herunterladen</a>
-<pre id="log" tabindex="0"></pre><a id="dashboard" hidden>Zurück zum Node-RED-Dashboard</a></main>
+<pre id="log" tabindex="0"></pre><a id="dashboard" hidden>Zur&#252;ck zum Node-RED-Dashboard</a></main>
 <script>
 const text=(id,value)=>document.getElementById(id).textContent=value;
 async function poll(){
@@ -41,7 +41,7 @@ async function poll(){
   const log=document.getElementById('log'),bottom=log.scrollHeight-log.scrollTop-log.clientHeight<50;
   log.textContent=state.log;if(bottom)log.scrollTop=log.scrollHeight;
   text('connection',state.result==='running'?'Wird alle zwei Sekunden aktualisiert.':
-   state.result==='success'?'Update abgeschlossen. Ein Neustart kann noch erforderlich sein.':'Details stehen im Protokoll.');
+   state.result==='success'?'Update abgeschlossen. Neustart in 30 Sekunden.':'Details stehen im Protokoll.');
   const link=document.getElementById('dashboard');link.hidden=state.result!=='success';
   const target=new URL(location.href);target.port='1880';target.pathname='/ui';target.search='';target.hash='';
   link.href=target.href;
