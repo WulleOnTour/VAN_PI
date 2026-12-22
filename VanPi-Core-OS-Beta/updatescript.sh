@@ -119,14 +119,27 @@ ol{padding-left:24px;line-height:1.8}pre{background:#07100f;padding:20px;
 height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
 a{color:#91e7c4}#dashboard{display:block;width:fit-content;background:#91e7c4;
 color:#07100f;text-decoration:none;padding:14px 22px;border-radius:6px;margin:28px 0}
-[hidden]{display:none!important}.muted{color:#a1b7b0}
+[hidden]{display:none!important}.muted{color:#a1b7b0}#dashboard:disabled{opacity:.55;cursor:not-allowed}
 </style><main><h1>VAN PI Update <span id="version"></span></h1>
 <p id="status" role="status">Status wird geladen …</p><progress id="progress" value="0" max="14"></progress>
 <ol id="steps"></ol><p id="connection" class="muted"></p>
 <h2>Protokoll</h2><a href="/log" download="vanpi-update.log">Logdatei herunterladen</a>
-<pre id="log" tabindex="0"></pre><a id="dashboard" hidden>Zur&#252;ck zum Node-RED-Dashboard</a></main>
+<pre id="log" tabindex="0"></pre><button id="dashboard" type="button" hidden disabled>Zur&#252;ck zum Node-RED-Dashboard (60 s)</button></main>
 <script>
 const text=(id,value)=>document.getElementById(id).textContent=value;
+let rebootTimer=null,dashboardTarget='';
+function startDashboardCountdown(rebootAt){
+ const button=document.getElementById('dashboard');
+ if(rebootTimer)return;
+ const tick=()=>{
+  const remaining=Math.max(0,Math.ceil(rebootAt-Date.now()/1000));
+  button.textContent=remaining?`Zurück zum Node-RED-Dashboard (${remaining} s)`:'Zurück zum Node-RED-Dashboard';
+  button.disabled=remaining>0;
+  if(remaining===0)clearInterval(rebootTimer);
+ };
+ button.onclick=()=>{if(!button.disabled)location.assign(dashboardTarget);};
+ tick();rebootTimer=setInterval(tick,250);
+}
 async function poll(){
  try{
   const response=await fetch('/api/status',{cache:'no-store'});
@@ -140,10 +153,10 @@ async function poll(){
   const log=document.getElementById('log'),bottom=log.scrollHeight-log.scrollTop-log.clientHeight<50;
   log.textContent=state.log;if(bottom)log.scrollTop=log.scrollHeight;
   text('connection',state.result==='running'?'Wird alle zwei Sekunden aktualisiert.':
-   state.result==='success'?'Update abgeschlossen. Neustart in 30 Sekunden.':'Details stehen im Protokoll.');
+   state.result==='success'?'Update abgeschlossen. Automatischer Neustart läuft.':'Details stehen im Protokoll.');
   const link=document.getElementById('dashboard');link.hidden=state.result!=='success';
   const target=new URL(location.href);target.port='1880';target.pathname='/ui';target.search='';target.hash='';
-  link.href=target.href;
+  dashboardTarget=target.href;if(state.result==='success')startDashboardCountdown(state.reboot_at);
  }catch{ text('connection','Verbindung unterbrochen. Der Status wird erneut abgefragt.'); }
  setTimeout(poll,2000);
 }poll();
@@ -158,6 +171,8 @@ def write_state(directory, version, step, total, result, message):
         history.append(message)
     state = dict(version=version, step=step, total=total, result=result,
                  message=message, history=history, updated=time.time())
+    if result == "success":
+        state["reboot_at"] = time.time() + 60
     temporary = directory / "status.json.tmp"
     temporary.write_text(json.dumps(state), encoding="utf-8")
     temporary.replace(state_file)
@@ -1322,8 +1337,8 @@ PY
         sudo -n truncate -s 0 "$Progress" || warn "Could not clear progress at $Progress."
     fi
     update_web_status success "Update auf $Version abgeschlossen."
-    echo 'Update completed successfully. The system will reboot in 30 seconds.'
-    sudo -n systemd-run --unit=vanpi-update-reboot --on-active=30s /usr/bin/systemctl reboot ||
+    echo 'Update completed successfully. The system will reboot in 60 seconds.'
+    sudo -n systemd-run --unit=vanpi-update-reboot --on-active=60s /usr/bin/systemctl reboot ||
         warn 'Update succeeded, but automatic reboot could not be scheduled. Reboot manually.'
 }
 
