@@ -547,10 +547,8 @@ old, new = load(sys.argv[1]), load(sys.argv[2])
 old_by_id = {n['id']: n for n in old}
 new_by_id = {n['id']: n for n in new}
 core_ids = set(new_by_id)
-image_preparation_tab = 'd1a4ceb114f5619d'
 tabs = {n['id'] for n in old if n.get('type') == 'tab' and
-        n['id'] != image_preparation_tab and
-        (n['id'] not in core_ids or re.search(r'user\s*flow', n.get('label', ''), re.I))}
+        re.search(r'user[\s_-]*flow', n.get('label', ''), re.I)}
 selected = {n['id'] for n in old if n['id'] in tabs or n.get('z') in tabs}
 connection_types = {'mqtt-broker', 'tls-config', 'serial-port', 'zigbee2mqtt-server'}
 
