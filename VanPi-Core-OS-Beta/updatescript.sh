@@ -517,6 +517,7 @@ import json
 import pathlib
 import re
 import sys
+import uuid
 
 def load(name):
     nodes = json.loads(pathlib.Path(name).read_text(encoding='utf-8-sig'))
@@ -573,6 +574,41 @@ while pending:
             if child.get('z') == ident and child['id'] not in selected:
                 selected.add(child['id'])
                 pending.append(child['id'])
+
+# Keep customer IDs so their credentials and persisted context stay attached.
+# Move colliding release nodes and their release-side references together.
+aliases = {}
+occupied = set(old_by_id) | core_ids
+for ident in sorted(selected & core_ids):
+    if old_by_id[ident] == new_by_id[ident] or old_by_id[ident].get('type') in connection_types:
+        continue
+    attempt = 0
+    while True:
+        replacement = uuid.uuid5(uuid.NAMESPACE_URL, f'vanpi-release-node:{ident}:{attempt}').hex[:16]
+        # A previous update may already have installed this release-side alias.
+        if replacement not in core_ids and replacement not in selected and (
+                replacement not in occupied or replacement in old_by_id):
+            break
+        attempt += 1
+    aliases[ident] = replacement
+    occupied.add(replacement)
+
+def release_references(value):
+    if isinstance(value, str):
+        if value.startswith('subflow:'):
+            return 'subflow:' + aliases.get(value[8:], value[8:])
+        return aliases.get(value, value)
+    if isinstance(value, list):
+        return [release_references(item) for item in value]
+    if isinstance(value, dict):
+        return {key: release_references(item) for key, item in value.items()}
+    return value
+
+new = [release_references(node) for node in new]
+new_by_id = {node['id']: node for node in new}
+core_ids = set(new_by_id)
+if aliases:
+    print(f'Assigned new release IDs for {len(aliases)} customer node conflicts.')
 
 for ident in selected:
     saved = old_by_id[ident]
