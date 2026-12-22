@@ -121,10 +121,10 @@ a{color:#91e7c4}#dashboard{display:block;width:fit-content;background:#91e7c4;
 color:#07100f;text-decoration:none;padding:14px 22px;border-radius:6px;margin:28px 0}
 [hidden]{display:none!important}.muted{color:#a1b7b0}
 </style><main><h1>VAN PI Update <span id="version"></span></h1>
-<p id="status" role="status">Status wird geladen â€¦</p><progress id="progress" value="0" max="14"></progress>
+<p id="status" role="status">Status wird geladen …</p><progress id="progress" value="0" max="14"></progress>
 <ol id="steps"></ol><p id="connection" class="muted"></p>
 <h2>Protokoll</h2><a href="/log" download="vanpi-update.log">Logdatei herunterladen</a>
-<pre id="log" tabindex="0"></pre><a id="dashboard" hidden>ZurÃ¼ck zum Node-RED-Dashboard</a></main>
+<pre id="log" tabindex="0"></pre><a id="dashboard" hidden>Zurück zum Node-RED-Dashboard</a></main>
 <script>
 const text=(id,value)=>document.getElementById(id).textContent=value;
 async function poll(){
@@ -152,7 +152,7 @@ async function poll(){
 
 def write_state(directory, version, step, total, result, message):
     state_file = directory / "status.json"
-    previous = json.loads(state_file.read_text()) if state_file.exists() else {}
+    previous = json.loads(state_file.read_text(encoding="utf-8")) if state_file.exists() else {}
     history = previous.get("history", [])
     if result == "running" and step > previous.get("step", 0):
         history.append(message)
@@ -168,13 +168,13 @@ def serve(directory, port):
         def do_GET(self):
             route = self.path.split("?", 1)[0]
             if route == "/":
-                data, kind = PAGE.encode(), "text/html; charset=utf-8"
+                data, kind = PAGE.encode("utf-8"), "text/html; charset=utf-8"
             elif route == "/api/status":
-                state = json.loads((directory / "status.json").read_text())
+                state = json.loads((directory / "status.json").read_text(encoding="utf-8"))
                 with (directory / "update.log").open("rb") as log:
                     log.seek(max(0, os.fstat(log.fileno()).st_size - 131072))
                     state["log"] = log.read().decode("utf-8", errors="replace")
-                data, kind = json.dumps(state).encode(), "application/json"
+                data, kind = json.dumps(state).encode(), "application/json; charset=utf-8"
             elif route == "/log":
                 with (directory / "update.log").open("rb") as log:
                     length = os.fstat(log.fileno()).st_size
@@ -431,7 +431,7 @@ finish() {
         write_progress "Error: update failed; see $LOG_FILE"
         echo 'Package changes may require repair; the OS version has not been advanced.'
         report_package_failures
-        update_web_status error "Update fehlgeschlagen. Die verwalteten Dateien wurden zurÃ¼ckgespielt. Details im Protokoll."
+        update_web_status error "Update fehlgeschlagen. Die verwalteten Dateien wurden zurückgespielt. Details im Protokoll."
     fi
     if [[ $UpdateComplete == true ]]; then
         update_web_status success "Update auf $Version abgeschlossen."
